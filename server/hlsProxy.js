@@ -69,6 +69,10 @@ const ALLOW_HOSTS = new Set([
   'fourhoi.com',
   'missav.ws',
   'missav.ai',
+  'missav.fans',
+  'missav.media',
+  // 2026-12-18: surrit CDN rotated to *.mrstcdn.store
+  'mrstcdn.store',
 ])
 
 function hostAllowed(hostname) {

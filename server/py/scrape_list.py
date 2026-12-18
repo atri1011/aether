@@ -310,7 +310,7 @@ def candidate_urls(
     qstr = ("?" + urlencode(qs)) if qs else ""
 
     # Prefer previously successful hosts, then defaults.
-    default_hosts = ["https://missav.ws", "https://missav.ai"]
+    default_hosts = ["https://missav.fans", "https://missav.media", "https://missav.ws", "https://missav.ai"]
     hosts: list[str] = []
     for h in _winner_hosts + default_hosts:
         if h and h not in hosts:
@@ -548,7 +548,7 @@ def scrape(
     # Cloudflare often challenges bare GETs; same-site Referer unlocks search/list.
     # chrome131 is currently challenged on some MissAV paths; chrome124 still passes.
     _headers = {
-        "Referer": "https://missav.ws/",
+        "Referer": "https://missav.fans/",
         "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     }

@@ -21,7 +21,7 @@ def main():
         sys.stderr.write("usage: fetch_media.py <url>\n")
         sys.exit(1)
     url = sys.argv[1]
-    origin = "https://whos.tv" if urlparse(url).hostname == "v.hersav.me" else "https://missav.ws"
+    origin = "https://whos.tv" if urlparse(url).hostname == "v.hersav.me" else "https://missav.fans"
     headers = {
         "Referer": origin + "/",
         "Origin": origin,

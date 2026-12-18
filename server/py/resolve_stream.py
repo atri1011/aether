@@ -34,7 +34,7 @@ IMPERSONATE_CANDIDATES = (
 DEFAULT_HEADERS = {
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-    "Referer": "https://missav.ws/",
+    "Referer": "https://missav.fans/",
 }
 
 # Soft CF / edge blocks — try next fingerprint before giving up the URL.
@@ -82,7 +82,7 @@ def extract_seek(html: str):
     uuid = m.group(1)
     return {
         "uuid": uuid,
-        "masterUrl": f"https://surrit.com/{uuid}/playlist.m3u8",
+        "masterUrl": f"https://surrit.mrstcdn.store/{uuid}/playlist.m3u8",
         "method": "seek-uuid",
     }
 
@@ -110,7 +110,7 @@ def extract_loose(html: str):
     uuid = m.group(1)
     return {
         "uuid": uuid,
-        "masterUrl": f"https://surrit.com/{uuid}/playlist.m3u8",
+        "masterUrl": f"https://surrit.mrstcdn.store/{uuid}/playlist.m3u8",
         "method": "surrit-uuid",
     }
 
@@ -175,7 +175,12 @@ def candidate_urls(video_id: str, dm: int | None = None):
     shards from Recombee, not global path aliases. Guessing wrong ones only
     burns CF budget on ~70KB challenge shells.
     """
+    # 2026-12-18: ws/ai CF-challenge this VPS IP; fans/media mirrors serve
+    # the same detail pages (verified 200 + packed m3u8). Keep ws/ai as
+    # fallbacks in case the challenge lifts.
     bases = [
+        "https://missav.fans",
+        "https://missav.media",
         "https://missav.ws",
         "https://missav.ai",
     ]

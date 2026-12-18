@@ -50,6 +50,8 @@ def bases() -> list[str]:
     """Host order: last-good winners first, then defaults."""
     hosts: list[str] = []
     for h in list(_winner_hosts or []) + [
+        "https://missav.fans",
+        "https://missav.media",
         "https://missav.ai",
         "https://missav.ws",
     ]:

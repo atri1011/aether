@@ -29,7 +29,7 @@ function extractNearSeek(html) {
     const uuid = direct[1]
     return {
       uuid,
-      masterUrl: `https://surrit.com/${uuid}/playlist.m3u8`,
+      masterUrl: `https://surrit.mrstcdn.store/${uuid}/playlist.m3u8`,
       method: 'seek-uuid',
     }
   }
@@ -43,7 +43,7 @@ function extractNearSeek(html) {
   const uuid = m[1]
   return {
     uuid,
-    masterUrl: `https://surrit.com/${uuid}/playlist.m3u8`,
+    masterUrl: `https://surrit.mrstcdn.store/${uuid}/playlist.m3u8`,
     method: 'seek-uuid',
   }
 }
@@ -66,7 +66,7 @@ function extractLooseSurrit(html) {
   const uuid = esc[1]
   return {
     uuid,
-    masterUrl: `https://surrit.com/${uuid}/playlist.m3u8`,
+    masterUrl: `https://surrit.mrstcdn.store/${uuid}/playlist.m3u8`,
     method: 'surrit-uuid',
   }
 }

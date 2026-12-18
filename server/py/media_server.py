@@ -30,8 +30,8 @@ SESSION = requests.Session(curl_options=CURL_OPTS or None)
 # Prefer chrome124 — aligns with list/resolve scrapers (OPT-18); chrome131 often CF-challenged on MissAV origin headers.
 IMPERSONATE = "chrome124"
 HEADERS = {
-    "Referer": "https://missav.ws/",
-    "Origin": "https://missav.ws",
+    "Referer": "https://missav.fans/",
+    "Origin": "https://missav.fans",
     "Accept": "*/*",
     "Accept-Language": "en-US,en;q=0.9,zh-CN;q=0.8",
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
@@ -43,6 +43,9 @@ ALLOW_SUFFIXES = (
     "fourhoi.com",
     "missav.ws",
     "missav.ai",
+    "missav.fans",
+    "missav.media",
+    "mrstcdn.store",
 )
 
 

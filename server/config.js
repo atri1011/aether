@@ -38,7 +38,7 @@ export const config = {
     'Ikkg568nlM51RHvldlPvc2GzZPE9R4XGzaH9Qj4zK9npbbbTly1gj9K4mgRn0QlV',
   /** Cap for Recombee page*pageSize (OPT-14) */
   recombeeMaxCount: Math.max(24, Number(process.env.RECOMBEE_MAX_COUNT) || 96),
-  detailBases: (process.env.MISS_DETAIL_BASES || 'https://missav.ai,https://missav.ws')
+  detailBases: (process.env.MISS_DETAIL_BASES || 'https://missav.fans,https://missav.media,https://missav.ai,https://missav.ws')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean),

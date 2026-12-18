@@ -50,7 +50,7 @@ def site_locale(locale: str) -> str:
 
 
 def bases() -> list[str]:
-    return ["https://missav.ai", "https://missav.ws"]
+    return ["https://missav.fans", "https://missav.media", "https://missav.ai", "https://missav.ws"]
 
 
 def candidate_urls(kind: str, page: int, locale: str) -> list[str]:
