@@ -12,7 +12,7 @@ except ImportError:
     sys.exit(2)
 
 from curl_opts import CURL_OPTS  # type: ignore
-from huangguo import MEDIA_HOSTS as HUANGGUO_HOSTS, fetch_source
+from huangguo import fetch_source, is_media_host
 from qce import HOST as QCE_HOST, valid_url as qce_valid, fetch as qce_fetch
 
 
@@ -30,7 +30,7 @@ def main():
     }
     if len(sys.argv) > 2:
         headers["Range"] = sys.argv[2]
-    if urlparse(url).hostname in HUANGGUO_HOSTS:
+    if is_media_host(urlparse(url).hostname):
         r = fetch_source(url, "media", range_header=sys.argv[2] if len(sys.argv) > 2 else None)
     elif urlparse(url).hostname == QCE_HOST:
         if not qce_valid(url, "media"):

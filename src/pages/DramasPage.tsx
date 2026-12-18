@@ -19,8 +19,13 @@ const SOURCE_LABEL: Record<DramaSource, string> = {
   huangguo: 'HUANGGUO',
 }
 
+/** `huangguo` is the landing source: the qce provider stopped serving its API. */
 function readSource(params: URLSearchParams): DramaSource {
-  return params.get('source') === 'huangguo' ? 'huangguo' : 'qce'
+  return params.get('source') === 'qce' ? 'qce' : 'huangguo'
+}
+
+function sourceQuery(source: DramaSource) {
+  return source === 'qce' ? '?source=qce' : ''
 }
 
 function DramaPoster({ drama }: { drama: DramaSummary }) {
@@ -130,7 +135,7 @@ export function DramasPage() {
         <div className="drama-grid">
           {data.items.map((drama) => (
             <Link className="drama-card" key={`${source}:${drama.id}`}
-              to={`/dramas/${encodeURIComponent(drama.id)}${source === 'huangguo' ? '?source=huangguo' : ''}`}
+              to={`/dramas/${encodeURIComponent(drama.id)}${sourceQuery(source)}`}
               state={linkState}>
               <DramaPoster key={`${drama.id}:${drama.coverUrl}`} drama={drama} />
               <div className="drama-card-meta">
@@ -214,7 +219,7 @@ export function DramaWatchPage() {
   const [theatre, setTheatre] = useState(false)
   const from = typeof state?.from === 'string' && /^\/dramas(?:\?|$)/.test(state.from)
     ? state.from
-    : (source === 'huangguo' ? '/dramas?source=huangguo' : '/dramas')
+    : `/dramas${sourceQuery(source)}`
 
   useEffect(() => {
     const ac = new AbortController()

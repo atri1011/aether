@@ -73,14 +73,45 @@ class HuangguoTest(unittest.TestCase):
             self.assertTrue(hg.valid_url(f'https://tp{n}.wirqed.cn/crypt.key?auth_key=a%2Fb', 'media'))
             self.assertTrue(hg.valid_url(f'https://tp{n}.drleao.cn/videos/x.ts?auth_key=a%2Fb', 'media'))
         self.assertTrue(hg.valid_url('https://yd-hls.hzjvlo.cn/videos/x.m3u8?auth_key=a%2Fb', 'media'))
+        # 2026-11 rotation: the playlist subdomain is renamed inside the source zone.
+        for host in ('yd-lphu-long', 'yd-lphu-hls'):
+            self.assertTrue(hg.valid_url(f'https://{host}.hzjvlo.cn/videos/x.m3u8?auth_key=a%2Fb', 'media'))
+        self.assertTrue(hg.is_media_host('yd-rotated-again.hzjvlo.cn'))
         self.assertTrue(hg.valid_url('https://pic.drleao.cn/upload/a.jpg?auth_key=a', 'cover'))
         for url in ('http://tp6.wirqed.cn/a', 'https://sub.tp6.wirqed.cn/a', 'https://tp6.wirqed.cn.evil.test/a',
                     'https://tp6.wirqed.cn:444/a', 'https://user@tp6.wirqed.cn/a', 'https://tp9.wirqed.cn/a',
                     'https://sub.tp8.drleao.cn/a', 'https://tp8.drleao.cn.evil.test/a', 'https://user@tp8.drleao.cn/a',
                     'https://tp9.drleao.cn/a', 'http://pic.drleao.cn/a', 'https://sub.pic.drleao.cn/a',
                     'http://yd-hls.tktjpm.cn/a', 'https://evil.yd-hls.tktjpm.cn/a', 'https://yd-hls.tktjpm.cn:444/a',
-                    'https://user@yd-hls.tktjpm.cn/a', 'https://127.0.0.1/a', 'https://cloudfront.net/a'):
+                    'https://user@yd-hls.tktjpm.cn/a', 'https://127.0.0.1/a', 'https://cloudfront.net/a',
+                    'https://cdn.hzjvlo.cn/a', 'https://yd-x.hzjvlo.cn.evil.test/a', 'http://yd-lphu-long.hzjvlo.cn/a',
+                    'https://yd-x.hzjvlo.cn:444/a', 'https://user@yd-x.hzjvlo.cn/a'):
             self.assertFalse(hg.valid_url(url, 'media'))
+
+    def test_playback_api_is_the_primary_resolver(self):
+        payload = {'status': 1, 'data': {'id': '12', 'ep': 1, 'streams': {'main': MEDIA, 'hevc': ''}}}
+        self.assertEqual(hg.parse_playback(payload, '12', 1), {'url': MEDIA, 'type': 'hls'})
+        rotated = 'https://yd-lphu-long.hzjvlo.cn/videos/x.m3u8?auth_key=a%2Fb'
+        payload['data']['streams']['main'] = rotated
+        self.assertEqual(hg.parse_playback(payload, '12', 1), {'url': rotated, 'type': 'hls'})
+        for bad in ({'status': 0}, {'status': 1, 'data': []},
+                    {'status': 1, 'data': {'id': '12', 'ep': 2, 'streams': {'main': MEDIA}}},
+                    {'status': 1, 'data': {'id': '99', 'ep': 1, 'streams': {'main': MEDIA}}},
+                    {'status': 1, 'data': {'id': '12', 'ep': 1, 'streams': {'main': 'https://evil.test/a.m3u8'}}},
+                    {'status': 1, 'data': {'id': '12', 'ep': 1, 'streams': {'main': ''}}}):
+            with self.assertRaises(hg.ProviderError):
+                hg.parse_playback(bad, '12', 1)
+
+    def test_playback_post_is_empty_json_and_pinned(self):
+        body = json.dumps({'status': 1, 'data': {'id': '12', 'ep': 3, 'streams': {'main': MEDIA}}}).encode()
+        with patch.object(hg, 'public_addresses', return_value=['8.8.8.8']), \
+                patch.object(hg.requests, 'post', return_value=FakeResponse(content=body)) as post:
+            r = hg.fetch_source('https://huangguoai.com/api/videos/12/episodes/3/playback', 'page', method='POST')
+            self.assertEqual(hg.parse_playback(json.loads(r.content), '12', 3)['type'], 'hls')
+            self.assertEqual(post.call_args.kwargs['data'], b'{}')
+            self.assertEqual(post.call_args.kwargs['headers']['Content-Type'], 'application/json')
+            self.assertFalse(post.call_args.kwargs['allow_redirects'])
+            self.assertIn(hg.CurlOpt.RESOLVE, post.call_args.kwargs['curl_options'])
 
     def test_redirect_checked_before_connection_and_public_dns(self):
         redirect = FakeResponse(302, {'location': 'http://127.0.0.1/private'})

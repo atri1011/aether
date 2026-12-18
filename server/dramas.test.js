@@ -50,12 +50,20 @@ it('allows only av.qce.me /hls and /cover paths for the qce source', () => {
 })
 
 it('allows only verified exact HTTPS CDN hosts', () => {
-  for (const host of ['yd-hls.tktjpm.cn', 'yd-hls.hzjvlo.cn', ...mediaCdns]) assert.equal(isAllowedMediaUrl(`https://${host}/a`), true)
+  for (const host of ['yd-hls.tktjpm.cn', 'yd-hls.hzjvlo.cn', 'yd-lphu-long.hzjvlo.cn', 'yd-lphu-hls.hzjvlo.cn', ...mediaCdns]) {
+    assert.equal(isAllowedMediaUrl(`https://${host}/a`), true)
+  }
+  // 2026-11 rotation: the playlist subdomain is renamed inside the provider zone.
+  for (const host of ['yd-rotated-next.hzjvlo.cn', 'yd-lphu-long2.hzjvlo.cn']) {
+    assert.equal(isHuangguoUrl(`https://${host}/videos/x.m3u8`, 'media'), true)
+    assert.equal(isAllowedMediaUrl(`https://${host}/videos/x.m3u8`), true)
+  }
   assert.equal(isHuangguoUrl('https://pic.wirqed.cn/a', 'cover'), true)
   assert.equal(isHuangguoUrl('https://pic.drleao.cn/a', 'cover'), true)
   for (const url of ['https://x.tp3.wirqed.cn/a', 'http://tp3.wirqed.cn/a', 'https://tp3.wirqed.cn:444/a', 'https://user@tp3.wirqed.cn/a', 'https://cloudfront.net/a',
     'https://x.tp6.wirqed.cn/a', 'https://tp6.wirqed.cn.evil.test/a', 'http://tp6.wirqed.cn/a', 'https://tp6.wirqed.cn:444/a', 'https://user@tp6.wirqed.cn/a', 'https://tp9.wirqed.cn/a',
-    'https://sub.tp8.drleao.cn/a', 'https://tp8.drleao.cn.evil.test/a', 'https://user@tp8.drleao.cn/a', 'https://tp9.drleao.cn/a', 'https://pic.drleao.cn/a']) {
+    'https://sub.tp8.drleao.cn/a', 'https://tp8.drleao.cn.evil.test/a', 'https://user@tp8.drleao.cn/a', 'https://tp9.drleao.cn/a', 'https://pic.drleao.cn/a',
+    'https://cdn.hzjvlo.cn/a', 'https://yd-x.hzjvlo.cn.evil.test/a', 'http://yd-lphu-long.hzjvlo.cn/a', 'https://yd-x.hzjvlo.cn:444/a']) {
     assert.equal(isAllowedMediaUrl(url), false)
   }
   for (const url of ['https://pic.drleao.cn/a', 'https://user@pic.drleao.cn/a', 'http://pic.drleao.cn/a', 'https://sub.pic.drleao.cn/a']) {

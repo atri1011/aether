@@ -13,13 +13,23 @@ const MEDIA_HOSTS = new Set([
   'yd-hls.hzjvlo.cn',
   'tp1.drleao.cn', 'tp2.drleao.cn', 'tp3.drleao.cn', 'tp4.drleao.cn',
   'tp5.drleao.cn', 'tp6.drleao.cn', 'tp7.drleao.cn', 'tp8.drleao.cn',
+  // Rotation observed 2026-11-10: signed playlists moved to yd-lphu-* hosts.
+  'yd-lphu-long.hzjvlo.cn',
+  'yd-lphu-hls.hzjvlo.cn',
 ])
+/** The playlist subdomain is renamed periodically inside the source zone. */
+const MEDIA_ZONE_SUFFIX = '.hzjvlo.cn'
+
+function isMediaHost(host) {
+  return MEDIA_HOSTS.has(host) || (host.startsWith('yd-') && host.endsWith(MEDIA_ZONE_SUFFIX))
+}
 const QCE_HOST = 'av.qce.me'
 const MAX_IMAGE = 8 * 1024 * 1024
 
 /**
- * Drama sources. `huangguo` stays the API default for contract compatibility;
- * the web UI opens on `qce` (see src/pages/DramasPage.tsx).
+ * Drama sources. `huangguo` is the default everywhere: it is the provider that
+ * still serves a catalog and a playback API; `qce` stays selectable by
+ * `?source=qce` (its upstream stopped responding on 2026-11-10).
  */
 export const DRAMA_SOURCES = new Map([
   ['huangguo', { bridge: pyHuangguo }],
@@ -44,7 +54,7 @@ export function isHuangguoUrl(raw, kind = 'media') {
     // oxlint-disable-next-line no-control-regex
     return typeof raw === 'string' && raw.length <= 8192 && !/[\s\x00-\x1f]/.test(raw) &&
       u.protocol === 'https:' && !u.username && !u.password && !u.port && !u.hash &&
-      (kind === 'cover' ? COVER_HOSTS : MEDIA_HOSTS).has(u.hostname)
+      (kind === 'cover' ? COVER_HOSTS.has(u.hostname) : isMediaHost(u.hostname))
   } catch {
     return false
   }

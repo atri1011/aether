@@ -27,7 +27,23 @@ MEDIA_HOSTS = {
     "yd-hls.hzjvlo.cn",
     "tp1.drleao.cn", "tp2.drleao.cn", "tp3.drleao.cn", "tp4.drleao.cn",
     "tp5.drleao.cn", "tp6.drleao.cn", "tp7.drleao.cn", "tp8.drleao.cn",
+    # Rotation observed 2026-11-10: signed playlists moved off yd-hls to the
+    # yd-lphu-* subdomains (long = full episode, hls = player preconnect).
+    "yd-lphu-long.hzjvlo.cn",
+    "yd-lphu-hls.hzjvlo.cn",
 }
+# The provider renames its playback subdomain every few weeks (yd-hls →
+# yd-lphu-long/…). Pinning only exact hosts turned each rename into a
+# "playback host unsupported" outage, so the source zone itself is trusted for
+# yd-* playlist hosts while segments stay on the exact list above.
+MEDIA_ZONE_SUFFIX = ".hzjvlo.cn"
+
+
+def is_media_host(host):
+    host = (host or "").lower()
+    return host in MEDIA_HOSTS or (host.startswith("yd-") and host.endswith(MEDIA_ZONE_SUFFIX))
+
+
 HOSTS = {"page": {"huangguoai.com"}, "cover": COVER_HOSTS, "media": MEDIA_HOSTS}
 LIMITS = {"page": 2 * 1024 * 1024, "cover": 8 * 1024 * 1024, "media": 32 * 1024 * 1024}
 
@@ -41,7 +57,8 @@ class ProviderError(Exception):
 def valid_url(url, kind):
     try:
         p = urlparse(url)
-        return (len(url) <= 8192 and p.scheme == "https" and p.hostname in HOSTS[kind]
+        allowed_host = is_media_host(p.hostname) if kind == "media" else p.hostname in HOSTS[kind]
+        return (len(url) <= 8192 and p.scheme == "https" and allowed_host
                 and p.port in (None, 443) and not p.username and not p.password
                 and not p.fragment and not any(ord(c) < 33 for c in url))
     except (ValueError, TypeError, KeyError):
@@ -52,7 +69,7 @@ _dns_cache = {}  # Bounded by the fixed source hosts; failures are never cached.
 
 
 def fallback_addresses(host):
-    if host not in set().union(*HOSTS.values()):
+    if host not in set().union(*HOSTS.values()) and not is_media_host(host):
         raise ProviderError("Unsupported DNS host")
     cached = _dns_cache.get(host)
     if cached and cached[0] > time.monotonic():
@@ -95,7 +112,7 @@ def public_addresses(host):
     return addresses
 
 
-def fetch_source(url, kind="page", *, stream=False, range_header=None):
+def fetch_source(url, kind="page", *, stream=False, range_header=None, method="GET", body=None):
     """Validate every redirect before connecting; pin resolved IPs to prevent rebinding."""
     limit = 512 * 1024 * 1024 if stream else LIMITS[kind]
     for _ in range(5):
@@ -113,8 +130,12 @@ def fetch_source(url, kind="page", *, stream=False, range_header=None):
             if not re.fullmatch(r"bytes=(?:\d+-\d*|-\d+)", range_header):
                 raise ProviderError("Invalid byte range", "CONFIG")
             headers["Range"] = range_header
-        r = requests.get(url, headers=headers, impersonate="chrome124", timeout=35,
-                         allow_redirects=False, stream=True, curl_options=options)
+        send = requests.post if method == "POST" else requests.get
+        extra = {"data": b"{}" if body is None else body} if method == "POST" else {}
+        if method == "POST":
+            headers["Content-Type"] = "application/json"
+        r = send(url, headers=headers, impersonate="chrome124", timeout=35,
+                 allow_redirects=False, stream=True, curl_options=options, **extra)
         if r.status_code in (301, 302, 303, 307, 308):
             location = r.headers.get("location")
             r.close()
@@ -250,6 +271,47 @@ def parse_page(markup, drama_id):
     return data, {"drama": drama, "episodes": [episodes[n] for n in sorted(episodes)]}
 
 
+def media_source(raw):
+    """Validate one signed playback URL handed out by the source."""
+    if not isinstance(raw, str) or not raw:
+        raise ProviderError("Episode is paid or unavailable from the public source", "EPISODE_UNAVAILABLE")
+    url = urljoin(ORIGIN, raw)
+    if not valid_url(url, "media"):
+        raise ProviderError("Unsupported Huangguo playback host")
+    path = urlparse(url).path.lower()
+    media_type = "hls" if path.endswith(".m3u8") else "mp4" if path.endswith(".mp4") else None
+    if not media_type:
+        raise ProviderError("Unsupported Huangguo playback format")
+    return {"url": url, "type": media_type}
+
+
+def parse_playback(payload, drama_id, episode):
+    """POST /api/videos/<id>/episodes/<n>/playback.
+
+    Since 2026-11 the play page ships empty `epPlaySrcs`/`videoSrc` and the
+    signed URL only exists in this no-store JSON response, so the HTML scrape
+    can no longer resolve an episode on its own.
+    """
+    if not isinstance(payload, dict):
+        raise ProviderError("Invalid Huangguo playback response")
+    if payload.get("status") != 1:
+        raise ProviderError("Episode is paid or unavailable from the public source", "EPISODE_UNAVAILABLE")
+    data = payload.get("data")
+    if not isinstance(data, dict):
+        raise ProviderError("Invalid Huangguo playback response")
+    if str(data.get("id")) != str(drama_id) or str(data.get("ep")) != str(episode):
+        raise ProviderError("Huangguo returned a different episode", "EPISODE_UNAVAILABLE")
+    streams = data.get("streams")
+    return media_source(streams.get("main") if isinstance(streams, dict) else None)
+
+
+def load_json_bytes(raw, message="Invalid Huangguo playback response"):
+    try:
+        return json.loads(raw)
+    except ValueError:
+        raise ProviderError(message)
+
+
 def parse_resolve(markup, drama_id, episode):
     data, detail = parse_page(markup, drama_id)
     if not any(ep["number"] == episode for ep in detail["episodes"]):
@@ -260,16 +322,20 @@ def parse_resolve(markup, drama_id, episode):
     sources = data.get("epPlaySrcs")
     source = sources.get(str(episode)) if isinstance(sources, dict) else None
     source = source or data.get("videoSrc")
-    if not isinstance(source, str) or not source:
-        raise ProviderError("Episode is paid or unavailable from the public source", "EPISODE_UNAVAILABLE")
-    url = urljoin(ORIGIN, source)
-    if not valid_url(url, "media"):
-        raise ProviderError("Unsupported Huangguo playback host")
-    path = urlparse(url).path.lower()
-    media_type = "hls" if path.endswith(".m3u8") else "mp4" if path.endswith(".mp4") else None
-    if not media_type:
-        raise ProviderError("Unsupported Huangguo playback format")
-    return {"url": url, "type": media_type}
+    return media_source(source)
+
+
+def resolve_from_page(drama_id, episode):
+    """Legacy path: pages cached before the 2026-11 API still SSR the signed URL."""
+    r = fetch_source(ORIGIN + f"/video/{drama_id}/ep-{episode}/")
+    # A redirect to another episode may never be accepted, even if its player works.
+    final_path = urlparse(str(r.url)).path
+    expected = {f"/video/{drama_id}/ep-{episode}/"}
+    if episode == 1:
+        expected.add(f"/video/{drama_id}/")
+    if final_path not in expected:
+        raise ProviderError("Requested episode is unavailable", "EPISODE_UNAVAILABLE")
+    return parse_resolve(r.content.decode("utf-8"), drama_id, episode)
 
 
 def scrape(body):
@@ -285,17 +351,19 @@ def scrape(body):
         elif mode in ("detail", "resolve"):
             drama_id = str(positive(body.get("id"), 999999999999))
             episode = positive(body.get("episode", 1), 10000)
-            path = f"/detail/{drama_id}/" if mode == "detail" else f"/video/{drama_id}/ep-{episode}/"
-            r = fetch_source(ORIGIN + path)
-            # A redirect to another episode may never be accepted, even if its player works.
-            final_path = urlparse(str(r.url)).path
-            expected = {f"/video/{drama_id}/ep-{episode}/"}
-            if episode == 1:
-                expected.add(f"/video/{drama_id}/")
-            if mode == "resolve" and final_path not in expected:
-                raise ProviderError("Requested episode is unavailable", "EPISODE_UNAVAILABLE")
-            markup = r.content.decode("utf-8")
-            result = parse_page(markup, drama_id)[1] if mode == "detail" else parse_resolve(markup, drama_id, episode)
+            if mode == "resolve":
+                try:
+                    r = fetch_source(f"{ORIGIN}/api/videos/{drama_id}/episodes/{episode}/playback",
+                                     "page", method="POST")
+                    result = parse_playback(load_json_bytes(r.content), drama_id, episode)
+                except ProviderError as api_error:
+                    try:
+                        result = resolve_from_page(drama_id, episode)
+                    except ProviderError:
+                        raise api_error
+            else:
+                r = fetch_source(f"{ORIGIN}/detail/{drama_id}/")
+                result = parse_page(r.content.decode("utf-8"), drama_id)[1]
         else:
             raise ProviderError("Unknown drama operation", "CONFIG")
         return {"ok": True, **result}
