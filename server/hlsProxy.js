@@ -74,11 +74,16 @@ const ALLOW_HOSTS = new Set([
   'missav.media',
   // 2026-12-18: surrit CDN rotated to *.mrstcdn.store
   'mrstcdn.store',
+  // 123av/njav fallback playback CDN
+  'caleb-studio.site',
+  'highpurepath.site',
 ])
 
 function hostAllowed(hostname) {
   const h = hostname.toLowerCase()
   if (ALLOW_HOSTS.has(h)) return true
+  // 123av playback CDN rotates domains under a jwxl.* host
+  if (h.startsWith('jwxl.')) return true
   return [...ALLOW_HOSTS].some((root) => h.endsWith(`.${root}`))
 }
 

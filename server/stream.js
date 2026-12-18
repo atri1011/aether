@@ -148,30 +148,125 @@ async function resolveStreamNaive(id, dm = null) {
  * @param {string} id
  * @param {{ dm?: number|string|null }} [opts]
  */
+
+/** Verify a master playlist actually serves (MissAV CDN origin can 503 new titles). */
+async function playlistOk(url, referer) {
+  try {
+    const ctrl = new AbortController()
+    const timer = setTimeout(() => ctrl.abort(), 25000)
+    const res = await fetch(url, {
+      headers: { 'User-Agent': UA, Referer: referer || 'https://missav.fans/' },
+      signal: ctrl.signal,
+    })
+    clearTimeout(timer)
+    if (!res.ok) return false
+    const text = await res.text()
+    return text.trimStart().startsWith('#EXTM3U')
+  } catch {
+    return false
+  }
+}
+
+function mediaCodeOf(id) {
+  return String(id || '')
+    .toLowerCase()
+    .replace(/-uncensored-leak$/i, '')
+    .replace(/-chinese-subtitle$/i, '')
+    .replace(/-english-subtitle$/i, '')
+}
+
+/** 123av / njav (same backend): detail page → embed → /stream JSON → m3u8. */
+async function resolveVia123av(id, host = '123av.com') {
+  const code = mediaCodeOf(id)
+  const page = await fetchText(`https://${host}/en/v/${code}`)
+  if (!page.ok) throw new Error(`${host} detail ${page.status}`)
+  const m = page.text.match(/player\(JSON\.parse\('(\[.*?\])'\)/)
+  if (!m) throw new Error(`${host} episodes not found`)
+  const episodes = JSON.parse(JSON.parse(`"${m[1]}"`))
+  const embedUrl = episodes?.[0]?.url
+  if (!embedUrl) throw new Error(`${host} embed missing`)
+  const embed = new URL(embedUrl)
+  const hashId = embed.pathname.split('/').filter(Boolean).pop()
+  const streamRes = await fetch(`${embed.origin}/stream?id=${encodeURIComponent(hashId)}`, {
+    headers: { 'User-Agent': UA, Referer: embedUrl },
+  })
+  if (!streamRes.ok) throw new Error(`${host} stream ${streamRes.status}`)
+  const data = await streamRes.json()
+  const masterUrl = data?.media?.stream
+  if (!masterUrl) throw new Error(`${host} stream url missing`)
+  return { uuid: null, masterUrl, method: host, sourceUrl: page.url, referer: embed.origin + '/' }
+}
+
+/** Jable: detail page embeds the m3u8 directly (often CF-challenged from VPS). */
+async function resolveViaJable(id) {
+  const code = mediaCodeOf(id)
+  const page = await fetchText(`https://jable.tv/videos/${code}/`)
+  if (!page.ok) throw new Error(`jable detail ${page.status}`)
+  const m = page.text.match(/https?:\/\/[^\s"'\\]+\.m3u8[^\s"'\\]*/)
+  if (!m) throw new Error('jable m3u8 not found')
+  return { uuid: null, masterUrl: m[0], method: 'jable', sourceUrl: page.url }
+}
+
+const FALLBACK_SOURCES = [
+  ['123av', (id) => resolveVia123av(id, '123av.com')],
+  ['njav', (id) => resolveVia123av(id, 'njav.tv')],
+  ['jable', resolveViaJable],
+]
+
+/** Try fallback providers; return the first whose playlist verifies. */
+async function resolveViaFallbacks(id) {
+  const errors = []
+  for (const [name, fn] of FALLBACK_SOURCES) {
+    try {
+      const stream = await fn(id)
+      if (await playlistOk(stream.masterUrl, stream.referer || stream.sourceUrl)) return stream
+      errors.push(`${name}: playlist unavailable`)
+    } catch (e) {
+      errors.push(`${name}: ${e.message}`)
+    }
+  }
+  const err = new Error('all fallback sources failed')
+  err.details = errors.join('; ')
+  throw err
+}
+
 export async function resolveStream(id, opts = {}) {
   const dm = normalizeDm(opts?.dm)
+  let primary = null
+  let primaryErr = null
   try {
     const data = await pyResolveStream(id, { dm })
     if (data?.ok && data.masterUrl) {
-      return {
+      primary = {
         uuid: data.uuid,
         masterUrl: data.masterUrl,
         method: data.method || 'py-curl-cffi',
         sourceUrl: data.sourceUrl,
         dm: data.dm || dm || undefined,
       }
-    }
-    const err = new Error(data?.error || 'py resolve failed')
-    err.details = data?.details
-    throw err
-  } catch (pyErr) {
-    try {
-      return await resolveStreamNaive(id, dm)
-    } catch (naiveErr) {
-      const err = new Error(pyErr.message || naiveErr.message)
-      err.code = 'PARSE'
-      err.details = [pyErr.details, naiveErr.details].filter(Boolean).join(' | ')
+    } else {
+      const err = new Error(data?.error || 'py resolve failed')
+      err.details = data?.details
       throw err
     }
+  } catch (pyErr) {
+    primaryErr = pyErr
+    try {
+      primary = await resolveStreamNaive(id, dm)
+    } catch (naiveErr) {
+      primaryErr = naiveErr
+    }
+  }
+  // MissAV resolve can succeed while its CDN origin 503s (new titles);
+  // verify the playlist and fall back to other providers when it is down.
+  if (primary && (await playlistOk(primary.masterUrl))) return primary
+  try {
+    return await resolveViaFallbacks(id)
+  } catch (fallbackErr) {
+    if (primary) return primary
+    const err = new Error(primaryErr?.message || fallbackErr.message)
+    err.code = 'PARSE'
+    err.details = [primaryErr?.details, fallbackErr.details].filter(Boolean).join(' | ')
+    throw err
   }
 }

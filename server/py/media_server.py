@@ -47,6 +47,8 @@ ALLOW_SUFFIXES = (
     "missav.fans",
     "missav.media",
     "mrstcdn.store",
+    "caleb-studio.site",
+    "highpurepath.site",
 )
 
 
@@ -61,7 +63,7 @@ def allowed(url: str) -> bool:
             return valid_url(url, "media")
         if host == QCE_HOST:
             return qce_valid(url, "media")
-        return any(host == s or host.endswith("." + s) for s in ALLOW_SUFFIXES)
+        return host.startswith("jwxl.") or any(host == s or host.endswith("." + s) for s in ALLOW_SUFFIXES)
     except Exception:
         return False
 
@@ -74,6 +76,8 @@ def _fetch_upstream(url: str, *, stream: bool = False, range_header: str | None 
     headers = dict(HEADERS)
     if urlparse(url).hostname == "v.hersav.me":
         headers.update({"Referer": "https://whos.tv/", "Origin": "https://whos.tv"})
+    elif (urlparse(url).hostname or "").startswith("jwxl."):
+        headers.update({"Referer": "https://sadie-shop.site/", "Origin": "https://sadie-shop.site"})
     if range_header:
         headers["Range"] = range_header
     return SESSION.get(
