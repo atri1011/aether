@@ -110,6 +110,7 @@ export function WatchPage() {
   const [streamResolving, setStreamResolving] = useState(false)
   const [theatre, setTheatre] = useState(false)
   const [manual, setManual] = useState('')
+  const [verifyUrl, setVerifyUrl] = useState<string | null>(null)
   const [overrideSrc, setOverrideSrc] = useState<string | null>(null)
   const [subtitleTracks, setSubtitleTracks] = useState<SubtitleOption[] | null>(null)
   const [related, setRelated] = useState<VideoSummary[]>([])
@@ -304,6 +305,40 @@ export function WatchPage() {
           {probeSubtitles && subtitleTracks && subtitleTracks.length === 0 && (
             <p className="card-sub stream-status player-subtitle-none">{tr('subtitleNone')}</p>
           )}
+          <div className="manual-verify">
+            <p className="card-sub">
+              {tr('manualVerify')} — {tr('manualVerifyHint')}
+            </p>
+            <div className="manual-verify-actions">
+              {[
+                ['Jable', `https://jable.tv/videos/${String(id).toLowerCase().replace(/-(uncensored-leak|chinese-subtitle|english-subtitle)$/i, '')}/`],
+                ['MissAV', `https://missav.fans/${String(id).toLowerCase()}`],
+                ['123av', `https://123av.com/en/v/${String(id).toLowerCase().replace(/-(uncensored-leak|chinese-subtitle|english-subtitle)$/i, '')}`],
+              ].map(([name, url]) => (
+                <button key={name} type="button" className="btn" onClick={() => setVerifyUrl(url)}>
+                  {name}
+                </button>
+              ))}
+            </div>
+            {verifyUrl && (
+              <div className="manual-verify-frame">
+                <div className="manual-verify-bar">
+                  <a className="btn" href={verifyUrl} target="_blank" rel="noreferrer">
+                    {tr('openInNewTab')}
+                  </a>
+                  <button type="button" className="btn" onClick={() => setVerifyUrl(null)}>
+                    {tr('closeVerify')}
+                  </button>
+                </div>
+                <iframe
+                  title="manual-verify"
+                  src={verifyUrl}
+                  allow="autoplay; fullscreen; encrypted-media"
+                  allowFullScreen
+                />
+              </div>
+            )}
+          </div>
           {/* Collapsed by default on mobile — power-user path, not primary chrome */}
           <details className="manual-stream-details" open={!src ? true : undefined}>
             <summary className="manual-stream-summary">

@@ -3365,3 +3365,9 @@ video::cue {
   }
 }
 
+
+.manual-verify { margin: 12px 0; }
+.manual-verify-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 6px; }
+.manual-verify-frame { margin-top: 10px; }
+.manual-verify-bar { display: flex; gap: 8px; margin-bottom: 8px; }
+.manual-verify-frame iframe { width: 100%; height: 70vh; border: 0; border-radius: 12px; background: #000; }
