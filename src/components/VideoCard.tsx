@@ -23,7 +23,7 @@ function previewUrlFor(id: string) {
   const raw = String(id || '').toLowerCase()
   const code =
     /-(chinese|english)-subtitle$/i.test(raw) ? mediaCode(raw) : raw
-  return `https://fourhoi.com/${code}/preview.mp4`
+  return `https://d-surrit.mrstcdn.store/${code}/preview.mp4`
 }
 
 export function VideoCard({ video, index = 0 }: { video: VideoSummary; index?: number }) {
@@ -200,9 +200,9 @@ export function VideoCard({ video, index = 0 }: { video: VideoSummary; index?: n
               video.coverUrl.includes('cover-n.jpg')
                 ? video.coverUrl.replace('cover-n.jpg', 'cover-t.jpg')
                 : null,
-              `https://fourhoi.com/${code}/cover-t.jpg`,
+              `https://d-surrit.mrstcdn.store/${code}/cover-t.jpg`,
               // Last resorts only (missing cover-t)
-              `https://fourhoi.com/${code}/cover-n.jpg`,
+              `https://d-surrit.mrstcdn.store/${code}/cover-n.jpg`,
               `https://pics.dmm.co.jp/mono/movie/adult/${code}/${code}ps.jpg`,
             ].filter((u): u is string => Boolean(u) && u !== el.src)
             if (step < chain.length) {

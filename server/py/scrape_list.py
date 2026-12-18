@@ -428,7 +428,7 @@ def parse_items(html: str, filters: str | None = None) -> list[dict]:
     # Cover order ≈ listing order on missav pages.
     # Underscore is required for 1pondo bare codes (071126_001).
     covers = re.findall(
-        r"https://fourhoi\.com/([a-z0-9\-_]+)/cover-[nt]\.jpg", html, re.I
+        r"https://d-surrit\.mrstcdn\.store/([a-z0-9\-_]+)/cover-[nt]\.jpg", html, re.I
     )
 
     # Duration lives inside each `thumbnail group` card, near the cover.
@@ -436,7 +436,7 @@ def parse_items(html: str, filters: str | None = None) -> list[dict]:
     duration_map: dict[str, int] = {}
     for block in re.split(r'class="thumbnail\s+group"', html)[1:]:
         cover_m = re.search(
-            r"fourhoi\.com/([a-z0-9\-_]+)/cover-[nt]\.jpg", block, re.I
+            r"d-surrit\.mrstcdn\.store/([a-z0-9\-_]+)/cover-[nt]\.jpg", block, re.I
         )
         if not cover_m:
             continue
@@ -510,7 +510,7 @@ def parse_items(html: str, filters: str | None = None) -> list[dict]:
                 "id": i,
                 "title": title,
                 # Media CDN uses bare code; subtitle/leak suffixes 404 on fourhoi
-                "coverUrl": f"https://fourhoi.com/{bid}/cover-t.jpg",
+                "coverUrl": f"https://d-surrit.mrstcdn.store/{bid}/cover-t.jpg",
                 "durationSec": duration_map.get(i) or duration_map.get(bid) or 0,
             }
         )

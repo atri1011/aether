@@ -242,7 +242,7 @@ def parse_actress_cards(html: str) -> list[dict]:
             rank = int(next(g for g in m_r.groups() if g))
 
         avatar = avatar or (
-            f"https://fourhoi.com/actress/{actress_id}-t.jpg" if actress_id else ""
+            f"https://d-surrit.mrstcdn.store/actress/{actress_id}-t.jpg" if actress_id else ""
         )
         cand = {
             "slug": slug,
@@ -284,7 +284,7 @@ def parse_actress_cards(html: str) -> list[dict]:
     # Primary: full <li> cards (portrait + meta together)
     chunks = re.split(r"(?=<li[\s>])", html)
     for chunk in chunks:
-        if "fourhoi.com/actress/" not in chunk:
+        if "d-surrit.mrstcdn.store/actress/" not in chunk:
             continue
         m = re.search(
             r'href="(?:https?://[^"]+)?(?:/dm\d+)?/(?:cn|en|zh|ja)?/?actresses/([^"#?]+)"',
@@ -297,13 +297,13 @@ def parse_actress_cards(html: str) -> list[dict]:
         if unquote(slug).lower() in {"ranking"}:
             continue
         img = re.search(
-            r'<img[^>]+src="(https://fourhoi\.com/actress/(\d+)[^"]*)"[^>]*(?:alt="([^"]*)")?',
+            r'<img[^>]+src="(https://d-surrit\.mrstcdn\.store/actress/(\d+)[^"]*)"[^>]*(?:alt="([^"]*)")?',
             chunk,
             re.I,
         )
         if not img:
             img = re.search(
-                r'<img[^>]+alt="([^"]*)"[^>]+src="(https://fourhoi\.com/actress/(\d+)[^"]*)"',
+                r'<img[^>]+alt="([^"]*)"[^>]+src="(https://d-surrit\.mrstcdn\.store/actress/(\d+)[^"]*)"',
                 chunk,
                 re.I,
             )
@@ -322,7 +322,7 @@ def parse_actress_cards(html: str) -> list[dict]:
     if len(by_slug) < 3:
         for m in re.finditer(
             r'href="(?:https?://[^"]+)?(?:/dm\d+)?/(?:cn|en|zh|ja)?/?actresses/([^"#?]+)"[^>]*>'
-            r'[\s\S]{0,400}?<img[^>]+src="(https://fourhoi\.com/actress/(\d+)[^"]*)"[^>]*'
+            r'[\s\S]{0,400}?<img[^>]+src="(https://d-surrit\.mrstcdn\.store/actress/(\d+)[^"]*)"[^>]*'
             r'(?:alt="([^"]*)")?',
             html,
             re.I,
@@ -350,7 +350,7 @@ def parse_actress_profile(html: str) -> dict:
     avatar = ""
     actress_id = ""
     m_av = re.search(
-        r'(https://fourhoi\.com/actress/(\d+)(?:-t)?\.(?:jpg|jpeg|webp|png))',
+        r'(https://d-surrit\.mrstcdn\.store/actress/(\d+)(?:-t)?\.(?:jpg|jpeg|webp|png))',
         html,
         re.I,
     )
@@ -358,12 +358,12 @@ def parse_actress_profile(html: str) -> dict:
         avatar = m_av.group(1)
         actress_id = m_av.group(2)
     if not actress_id:
-        m_id = re.search(r"fourhoi\.com/actress/(\d+)", html, re.I)
+        m_id = re.search(r"d-surrit\.mrstcdn\.store/actress/(\d+)", html, re.I)
         if m_id:
             actress_id = m_id.group(1)
     # Page 2+ of works often omits the portrait; synthesize CDN URL from id when present.
     if not avatar and actress_id:
-        avatar = f"https://fourhoi.com/actress/{actress_id}-t.jpg"
+        avatar = f"https://d-surrit.mrstcdn.store/actress/{actress_id}-t.jpg"
 
     # Body stats e.g. 160cm / 34D - 24 - 35
     stats = None
@@ -431,7 +431,7 @@ def parse_list_pagination(html: str, page: int = 1) -> dict:
     pages = [int(x) for x in re.findall(r"(?:[?&]|&amp;)page=(\d+)", html or "", re.I)]
     max_page = max(pages) if pages else page
     cover_n = len(
-        re.findall(r"fourhoi\.com/[a-z0-9\-]+/cover-[nt]\.jpg", html or "", re.I)
+        re.findall(r"d-surrit\.mrstcdn\.store/[a-z0-9\-]+/cover-[nt]\.jpg", html or "", re.I)
     )
     # Full MissAV grid is 12 covers; a full grid almost always continues.
     has_more = bool(has_next or max_page > page or cover_n >= 12)
@@ -456,7 +456,7 @@ def _looks_like_cf_challenge(html: str) -> bool:
     """
     if not html:
         return True
-    if "fourhoi.com" in html or "thumbnail" in html:
+    if "d-surrit.mrstcdn.store" in html or "thumbnail" in html:
         return False
     low = html.lower()
     if any(
@@ -931,7 +931,7 @@ def scrape_detail(
             return None
         if _looks_like_cf_challenge(html):
             return None
-        if "fourhoi.com" not in html and "thumbnail" not in html:
+        if "d-surrit.mrstcdn.store" not in html and "thumbnail" not in html:
             return None
 
         profile = parse_actress_profile(html)
@@ -962,7 +962,7 @@ def scrape_detail(
         if not clean and "cover-" not in html and page == 1:
             # Empty works can still be valid; only reject if it looks like a
             # directory rail (many actress avatars, no product covers).
-            actress_avs = len(re.findall(r"fourhoi\.com/actress/\d+", html, re.I))
+            actress_avs = len(re.findall(r"d-surrit\.mrstcdn\.store/actress/\d+", html, re.I))
             if actress_avs >= 6:
                 return None
 
@@ -1123,7 +1123,7 @@ def scrape_search(q: str, locale: str = "zh", limit: int = 12) -> dict:
         items = parse_actress_cards(html)
         # Empty rail is valid (e.g. code-only queries like SSIS-001) — only
         # reject clearly broken/challenge pages (tiny HTML / no search chrome).
-        if "fourhoi.com" not in html and not items:
+        if "d-surrit.mrstcdn.store" not in html and not items:
             return None
         # Challenge / block pages are short and lack listing chrome.
         if len(html) < 20000 and not items:

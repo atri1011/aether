@@ -37,7 +37,7 @@ function mediaCode(id) {
 function coverUrl(id, size = 't') {
   const code = mediaCode(id)
   const kind = size === 'n' ? 'cover-n' : 'cover-t'
-  return `https://fourhoi.com/${code}/${kind}.jpg`
+  return `https://d-surrit.mrstcdn.store/${code}/${kind}.jpg`
 }
 
 function displayCode(id) {

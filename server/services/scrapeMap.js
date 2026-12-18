@@ -101,11 +101,11 @@ export function scrapeToSummary(it) {
     title: it.title || base.toUpperCase(),
     // Prefer scrape-provided URL; force list thumb (cover-t) even if upstream sent cover-n
     coverUrl: (() => {
-      const raw = String(it.coverUrl || '').trim()
-      if (raw.includes('fourhoi.com') && raw.includes('cover-n.jpg')) {
+      const raw = String(it.coverUrl || '').trim().replace('https://fourhoi.com/', 'https://d-surrit.mrstcdn.store/')
+      if (raw.includes('d-surrit.mrstcdn.store') && raw.includes('cover-n.jpg')) {
         return raw.replace('cover-n.jpg', 'cover-t.jpg')
       }
-      return raw || `https://fourhoi.com/${base}/cover-t.jpg`
+      return raw || `https://d-surrit.mrstcdn.store/${base}/cover-t.jpg`
     })(),
     durationSec: parseDurationSec(it.durationSec ?? it.duration ?? it.durationText),
     releasedAt: it.releasedAt || null,

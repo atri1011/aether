@@ -59,7 +59,7 @@ describe('search suggestions relevance', () => {
     assert.equal(items.length, 1)
     assert.equal(items[0].actress.slug, 'yua-mikami')
     assert.equal(items[0].actress.videoCount, 42)
-    assert.equal(items[0].coverUrl, 'https://fourhoi.com/actress/123-t.jpg')
+    assert.equal(items[0].coverUrl, 'https://d-surrit.mrstcdn.store/actress/123-t.jpg')
   })
 
   it('supports translated actress queries, counting distinct works rather than editions', () => {
@@ -77,7 +77,7 @@ describe('search suggestions relevance', () => {
     const people = items.filter((s) => s.kind === 'actress')
     assert.equal(people.length, 1)
     assert.equal(people[0].actress.slug, 'arina')
-    assert.equal(people[0].coverUrl, 'https://fourhoi.com/actress/789-t.jpg')
+    assert.equal(people[0].coverUrl, 'https://d-surrit.mrstcdn.store/actress/789-t.jpg')
   })
 
   it('matches localized and Japanese titles, keeps upstream order for ties and caps at eight', () => {
@@ -138,7 +138,7 @@ describe('search suggestions HTTP contract', () => {
     const data = await first.json()
     assert.equal(data.query, 'TEST-101')
     assert.equal(data.items[0].video.title, '城市之光')
-    assert.equal(data.items[0].video.coverUrl, 'https://fourhoi.com/test-101/cover-t.jpg')
+    assert.equal(data.items[0].video.coverUrl, 'https://d-surrit.mrstcdn.store/test-101/cover-t.jpg')
     const responses = await Promise.all(Array.from({ length: 8 }, () => get({ q: 'test-101' })))
     assert.ok(responses.every((r) => r.status === 200 && r.headers.get('X-Aether-Cache') === 'fresh'))
     assert.equal(calls, 1)

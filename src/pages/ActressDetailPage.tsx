@@ -216,7 +216,7 @@ export function ActressDetailPage() {
                 const el = e.currentTarget
                 if (profile?.actressId && !el.dataset.fb) {
                   el.dataset.fb = '1'
-                  el.src = `https://fourhoi.com/actress/${profile.actressId}-t.jpg`
+                  el.src = `https://d-surrit.mrstcdn.store/actress/${profile.actressId}-t.jpg`
                   return
                 }
                 setAvatarBroken(true)

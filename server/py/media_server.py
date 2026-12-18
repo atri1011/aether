@@ -41,6 +41,7 @@ ALLOW_SUFFIXES = (
     "v.hersav.me",
     "surrit.com",
     "fourhoi.com",
+    "d-surrit.mrstcdn.store",
     "missav.ws",
     "missav.ai",
     "missav.fans",

@@ -532,7 +532,7 @@ export function resolveActressAvatar(
   const av = String(a.avatarUrl || '').trim()
   if (av) return av
   const id = String(a.actressId || '').trim()
-  if (id) return `https://fourhoi.com/actress/${id}-t.jpg`
+  if (id) return `https://d-surrit.mrstcdn.store/actress/${id}-t.jpg`
   return ''
 }
 

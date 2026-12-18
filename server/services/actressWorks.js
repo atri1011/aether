@@ -112,7 +112,7 @@ export function ensureActressAvatar(actress) {
     return {
       ...actress,
       actressId: id,
-      avatarUrl: `https://fourhoi.com/actress/${id}-t.jpg`,
+      avatarUrl: `https://d-surrit.mrstcdn.store/actress/${id}-t.jpg`,
     }
   }
   return { ...actress, avatarUrl: av }

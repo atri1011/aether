@@ -67,6 +67,7 @@ const ALLOW_HOSTS = new Set([
   'v.hersav.me',
   'surrit.com',
   'fourhoi.com',
+  'd-surrit.mrstcdn.store',
   'missav.ws',
   'missav.ai',
   'missav.fans',

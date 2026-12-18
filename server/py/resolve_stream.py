@@ -130,7 +130,7 @@ def _looks_like_challenge(html: str) -> bool:
     if not html:
         return True
     # Real detail pages always embed player CDN assets or packed source list.
-    if "surrit" in html or "fourhoi.com" in html or "'m3u8" in html:
+    if "surrit" in html or "d-surrit.mrstcdn.store" in html or "'m3u8" in html:
         return False
     low = html.lower()
     if any(

@@ -6,7 +6,7 @@ describe('isAllowedMediaUrl', () => {
   it('allows surrit / fourhoi / missav', () => {
     assert.equal(isAllowedMediaUrl('https://surrit.com/abc/playlist.m3u8'), true)
     assert.equal(isAllowedMediaUrl('https://cdn.surrit.com/x.ts'), true)
-    assert.equal(isAllowedMediaUrl('https://fourhoi.com/a/cover.jpg'), true)
+    assert.equal(isAllowedMediaUrl('https://d-surrit.mrstcdn.store/a/cover.jpg'), true)
     assert.equal(isAllowedMediaUrl('https://missav.ws/dm1/x'), true)
   })
   it('blocks others', () => {

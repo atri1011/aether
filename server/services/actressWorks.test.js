@@ -86,7 +86,7 @@ describe('sortActressWorks', () => {
 describe('ensureActressAvatar', () => {
   it('synthesizes fourhoi URL from actressId', () => {
     const a = ensureActressAvatar({ slug: 'x', name: 'x', actressId: '12345', avatarUrl: '' })
-    assert.equal(a.avatarUrl, 'https://fourhoi.com/actress/12345-t.jpg')
+    assert.equal(a.avatarUrl, 'https://d-surrit.mrstcdn.store/actress/12345-t.jpg')
   })
 
   it('keeps existing avatarUrl', () => {
@@ -94,9 +94,9 @@ describe('ensureActressAvatar', () => {
       slug: 'x',
       name: 'x',
       actressId: '1',
-      avatarUrl: 'https://fourhoi.com/actress/9-t.jpg',
+      avatarUrl: 'https://d-surrit.mrstcdn.store/actress/9-t.jpg',
     })
-    assert.equal(a.avatarUrl, 'https://fourhoi.com/actress/9-t.jpg')
+    assert.equal(a.avatarUrl, 'https://d-surrit.mrstcdn.store/actress/9-t.jpg')
   })
 })
 

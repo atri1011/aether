@@ -69,7 +69,7 @@ export function ActressCard({
               const el = e.currentTarget
               if (actress.actressId && !el.dataset.fb) {
                 el.dataset.fb = '1'
-                el.src = `https://fourhoi.com/actress/${actress.actressId}-t.jpg`
+                el.src = `https://d-surrit.mrstcdn.store/actress/${actress.actressId}-t.jpg`
                 return
               }
               // Hide broken icon — keep circle placeholder background.
