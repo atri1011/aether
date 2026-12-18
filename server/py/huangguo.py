@@ -16,8 +16,19 @@ from curl_cffi import CurlOpt, requests
 from curl_opts import CURL_OPTS
 
 ORIGIN = "https://huangguoai.com"
+# 2026-12-18: canonical host is CloudFront geo-blocked (403) from this VPS;
+# the provider's mirror lines serve the same API/pages. Try mirrors first,
+# canonical last. Lines rotate — refresh from the provider address page.
+PAGE_ORIGINS = [
+    "https://btgfbp.gcnvuvpqf.cc",
+    "https://fdu.gcnvuvpqf.cc",
+    "https://619ad.spvozikpe.cc",
+    "https://db5e.ebjztzjm.cc",
+    "https://fdu.ebjztzjm.cc",
+    ORIGIN,
+]
 PAGE_SIZE = 24
-COVER_HOSTS = {"pic.wirqed.cn", "pic.drleao.cn"}
+COVER_HOSTS = {"pic.wirqed.cn", "pic.drleao.cn", "pic.hfdqcn.cn", "new2.hfdqcn.cn"}
 MEDIA_HOSTS = {
     # Previous rotation (kept: old dramas still resolve to these).
     "yd-hls.tktjpm.cn",
@@ -36,15 +47,18 @@ MEDIA_HOSTS = {
 # yd-lphu-long/…). Pinning only exact hosts turned each rename into a
 # "playback host unsupported" outage, so the source zone itself is trusted for
 # yd-* playlist hosts while segments stay on the exact list above.
-MEDIA_ZONE_SUFFIX = ".hzjvlo.cn"
+MEDIA_ZONE_SUFFIXES = (".hzjvlo.cn", ".bustvg.cn")
+# Segment/key hosts rotate zones too (wirqed → drleao → hfdqcn, 2026-12-18).
+SEGMENT_HOST_RE = re.compile(r"^tp[1-8]\.(?:wirqed|drleao|hfdqcn)\.cn$")
 
 
 def is_media_host(host):
     host = (host or "").lower()
-    return host in MEDIA_HOSTS or (host.startswith("yd-") and host.endswith(MEDIA_ZONE_SUFFIX))
+    return (host in MEDIA_HOSTS or SEGMENT_HOST_RE.match(host) is not None
+            or (host.startswith("yd-") and host.endswith(MEDIA_ZONE_SUFFIXES)))
 
 
-HOSTS = {"page": {"huangguoai.com"}, "cover": COVER_HOSTS, "media": MEDIA_HOSTS}
+HOSTS = {"page": {urlparse(o).hostname for o in PAGE_ORIGINS}, "cover": COVER_HOSTS, "media": MEDIA_HOSTS}
 LIMITS = {"page": 2 * 1024 * 1024, "cover": 8 * 1024 * 1024, "media": 32 * 1024 * 1024}
 
 
@@ -115,7 +129,10 @@ def public_addresses(host):
 def fetch_source(url, kind="page", *, stream=False, range_header=None, method="GET", body=None):
     """Validate every redirect before connecting; pin resolved IPs to prevent rebinding."""
     limit = 512 * 1024 * 1024 if stream else LIMITS[kind]
-    for _ in range(5):
+    # Page requests fall back across mirror lines when one is blocked/down.
+    origins = list(PAGE_ORIGINS) if kind == "page" else []
+    tried_origins = set()
+    for _ in range(5 + len(origins)):
         if not valid_url(url, kind):
             raise ProviderError("Unsupported Huangguo source URL")
         host = urlparse(url).hostname
@@ -124,7 +141,8 @@ def fetch_source(url, kind="page", *, stream=False, range_header=None, method="G
         options = dict(CURL_OPTS or {})
         options[CurlOpt.RESOLVE] = [f"{host}:443:{','.join(addresses)}"]
         options[CurlOpt.PROXY] = ""  # Environment proxies would bypass the pinned destination.
-        headers = {"Referer": ORIGIN + "/", "Origin": ORIGIN, "Accept": "*/*",
+        page_origin = f"https://{host}" if kind == "page" else ORIGIN
+        headers = {"Referer": page_origin + "/", "Origin": page_origin, "Accept": "*/*",
                    "Accept-Language": "zh-CN,zh;q=0.9"}
         if range_header:
             if not re.fullmatch(r"bytes=(?:\d+-\d*|-\d+)", range_header):
@@ -146,6 +164,13 @@ def fetch_source(url, kind="page", *, stream=False, range_header=None, method="G
         if r.status_code not in (200, 206):
             status = r.status_code
             r.close()
+            if kind == "page" and status != 404:
+                tried_origins.add(f"https://{host}")
+                nxt = next((o for o in origins if o not in tried_origins), None)
+                if nxt:
+                    p = urlparse(url)
+                    url = nxt + p.path + (("?" + p.query) if p.query else "")
+                    continue
             raise ProviderError("Source item not found" if status == 404 else "Huangguo source unavailable",
                                 "NOT_FOUND" if status == 404 else "UPSTREAM")
         try:
@@ -253,7 +278,9 @@ def parse_page(markup, drama_id):
     if not isinstance(data, dict) or str(data.get("id")) != drama_id:
         raise ProviderError("Huangguo returned a different drama")
     crumbs = data.get("breadcrumb")
-    if not isinstance(crumbs, list) or not any(isinstance(c, dict) and c.get("url") == "/ai-duanju/" for c in crumbs):
+    # Catalog items may breadcrumb as AI dramas or provider originals.
+    if not isinstance(crumbs, list) or not any(
+            isinstance(c, dict) and c.get("url") in ("/ai-duanju/", "/original/") for c in crumbs):
         raise ProviderError("Only AI short dramas are available", "NOT_FOUND")
     episodes = {}
     for link in parser.links:
@@ -327,7 +354,7 @@ def parse_resolve(markup, drama_id, episode):
 
 def resolve_from_page(drama_id, episode):
     """Legacy path: pages cached before the 2026-11 API still SSR the signed URL."""
-    r = fetch_source(ORIGIN + f"/video/{drama_id}/ep-{episode}/")
+    r = fetch_source(PAGE_ORIGINS[0] + f"/video/{drama_id}/ep-{episode}/")
     # A redirect to another episode may never be accepted, even if its player works.
     final_path = urlparse(str(r.url)).path
     expected = {f"/video/{drama_id}/ep-{episode}/"}
@@ -343,7 +370,7 @@ def scrape(body):
         mode = body.get("mode", "list")
         if mode == "list":
             page = positive(body.get("page", 1), 10000)
-            r = fetch_source(f"{ORIGIN}/api/videos/category/ai-duanju?sort=hot&page={page}&size={PAGE_SIZE}")
+            r = fetch_source(f"{PAGE_ORIGINS[0]}/api/videos/category/ai-duanju?sort=hot&page={page}&size={PAGE_SIZE}")
             result = parse_list(json.loads(r.content), page)
         elif mode == "cover":
             r = fetch_source(body.get("url", ""), "cover")
@@ -353,7 +380,7 @@ def scrape(body):
             episode = positive(body.get("episode", 1), 10000)
             if mode == "resolve":
                 try:
-                    r = fetch_source(f"{ORIGIN}/api/videos/{drama_id}/episodes/{episode}/playback",
+                    r = fetch_source(f"{PAGE_ORIGINS[0]}/api/videos/{drama_id}/episodes/{episode}/playback",
                                      "page", method="POST")
                     result = parse_playback(load_json_bytes(r.content), drama_id, episode)
                 except ProviderError as api_error:
@@ -362,7 +389,7 @@ def scrape(body):
                     except ProviderError:
                         raise api_error
             else:
-                r = fetch_source(f"{ORIGIN}/detail/{drama_id}/")
+                r = fetch_source(f"{PAGE_ORIGINS[0]}/detail/{drama_id}/")
                 result = parse_page(r.content.decode("utf-8"), drama_id)[1]
         else:
             raise ProviderError("Unknown drama operation", "CONFIG")

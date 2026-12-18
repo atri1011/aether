@@ -3,7 +3,7 @@ import { cacheGet, cacheSet } from '../cache.js'
 import { pyHuangguo, pyQce } from '../pybridge.js'
 import { withCache } from './cacheWrap.js'
 
-const COVER_HOSTS = new Set(['pic.wirqed.cn', 'pic.drleao.cn'])
+const COVER_HOSTS = new Set(['pic.wirqed.cn', 'pic.drleao.cn', 'pic.hfdqcn.cn', 'new2.hfdqcn.cn'])
 const MEDIA_HOSTS = new Set([
   // Previous rotation (kept: old dramas still resolve to these).
   'yd-hls.tktjpm.cn',
@@ -18,10 +18,13 @@ const MEDIA_HOSTS = new Set([
   'yd-lphu-hls.hzjvlo.cn',
 ])
 /** The playlist subdomain is renamed periodically inside the source zone. */
-const MEDIA_ZONE_SUFFIX = '.hzjvlo.cn'
+const MEDIA_ZONE_SUFFIXES = ['.hzjvlo.cn', '.bustvg.cn']
+/** Segment/key hosts rotate zones too (wirqed → drleao → hfdqcn, 2026-12-18). */
+const SEGMENT_HOST_RE = /^tp[1-8]\.(?:wirqed|drleao|hfdqcn)\.cn$/
 
 function isMediaHost(host) {
-  return MEDIA_HOSTS.has(host) || (host.startsWith('yd-') && host.endsWith(MEDIA_ZONE_SUFFIX))
+  return MEDIA_HOSTS.has(host) || SEGMENT_HOST_RE.test(host) ||
+    (host.startsWith('yd-') && MEDIA_ZONE_SUFFIXES.some((s) => host.endsWith(s)))
 }
 const QCE_HOST = 'av.qce.me'
 const MAX_IMAGE = 8 * 1024 * 1024
